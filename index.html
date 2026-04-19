@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>우리의 축의금 장부 💌</title>
+    <meta name="description" content="수시로 열어볼 수 있는 프리미엄 축의금 장부 앱입니다.">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #FDFBF7;
+            --surface-color: #FFFFFF;
+            --primary-color: #D4AF37; /* Elegant Gold */
+            --primary-dark: #C5A028;
+            --text-main: #2C2C2C;
+            --text-light: #7A7A7A;
+            --border-color: #EFEFEF;
+            --accent-bg: #FCF9F2;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            min-height: 100vh;
+            background-color: var(--surface-color);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Views */
+        #upload-view, #app-view {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            flex: 1;
+        }
+
+        #upload-view.active, #app-view.active {
+            display: flex;
+        }
+
+        /* --- Upload View Settings --- */
+        .upload-content {
+            padding: 40px 30px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            flex: 1;
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .upload-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-main);
+        }
+
+        .upload-desc {
+            font-size: 15px;
+            color: var(--text-light);
+            line-height: 1.6;
+            margin-bottom: 40px;
+        }
+
+        .file-upload-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .upload-btn {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .upload-btn:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        /* --- App View Settings --- */
+        .app-header {
+            padding: 30px 24px 20px;
+            background: linear-gradient(to bottom, #FFFFFF, #FDFDFD);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .app-title {
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--primary-color);
+            background-color: var(--accent-bg);
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary-dark);
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+            background-image: url('data:image/svg+xml;utf8,<svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 1L5 5L9 1" stroke="%23C5A028" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 28px;
+            box-shadow: 0 2px 5px rgba(212, 175, 55, 0.1);
+        }
+
+        .reset-btn {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            font-size: 13px;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        /* --- Group Stats Scroll --- */
+        .group-stats-wrapper {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        
+        .group-stats-wrapper::-webkit-scrollbar {
+            display: none;
+        }
+
+        .group-stat-card {
+            background-color: var(--accent-bg);
+            border: 1px solid #F2E4B8;
+            padding: 12px 16px;
+            border-radius: 12px;
+            min-width: max-content;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .group-stat-card.total-card {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+        }
+        .group-stat-card.total-card .group-name { color: rgba(255,255,255,0.8); }
+        .group-stat-card.total-card .group-amount { color: white; }
+
+        .group-name {
+            font-size: 12px;
+            color: #8C6A0A;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .group-amount {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        /* --- Filters & Search --- */
+        .controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .control-select {
+            flex: 1;
+            min-width: 130px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background-color: #FAFAFA;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-main);
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+            background-image: url('data:image/svg+xml;utf8,<svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 1L5 5L9 1" stroke="%237A7A7A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+        }
+
+        .control-select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 16px 20px 16px 48px;
+            border-radius: 12px;
+            border: 2px solid var(--border-color);
+            background-color: #FAFAFA;
+            font-size: 16px;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary-color);
+            background-color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #AAAAAA;
+            font-size: 20px;
+        }
+
+        .stats-bar {
+            padding: 12px 24px;
+            background-color: #F7F7F7;
+            color: var(--text-light);
+            font-size: 13px;
+            font-weight: 500;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .record-list {
+            padding: 20px 24px;
+            flex: 1;
+            overflow-y: auto;
+            background-color: #FAFAFA;
+            
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            align-content: start;
+        }
+
+        .record-card {
+            background-color: var(--surface-color);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.04);
+            transition: transform 0.2s;
+        }
+
+        .record-card:active {
+            transform: scale(0.98);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .guest-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .badge-group {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .badge {
+            background-color: #F0F0F0;
+            color: var(--text-light);
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.primary {
+            background-color: #FFF8E7;
+            color: #B58B12;
+            border: 1px solid #F2E4B8;
+        }
+        
+        .badge.sheet-badge {
+            background-color: #E8E8E8;
+            color: #555555;
+            border: 1px solid #DDDDDD;
+        }
+
+        .card-amount {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 12px;
+        }
+
+        .card-footer {
+            font-size: 13px;
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .card-return {
+            margin-top: 8px;
+            padding: 10px 12px;
+            background-color: #F8F5EE;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #8C6A0A;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid #F2E4B8;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+
+        .return-icon {
+            font-size: 14px;
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-light);
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Upload View -->
+        <div id="upload-view" class="active">
+            <div class="upload-content">
+                <div class="upload-icon">💍</div>
+                <h1 class="upload-title">우리의 축의금 장부</h1>
+                <p class="upload-desc">
+                    찾아주신 고마운 분들을 기억하기 위해<br>
+                    <strong>엑셀 파일</strong>을 업로드하여 앱을 시작하세요.
+                </p>
+                
+                <div class="file-upload-wrapper">
+                    <div class="upload-btn">
+                        <span>엑셀 파일 불러오기</span>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    </div>
+                    <input type="file" id="excel-upload" accept=".xlsx, .xls">
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard View -->
+        <div id="app-view">
+            <div class="app-header">
+                <div class="header-top">
+                    <h1 class="app-title">💌 축의금 장부</h1>
+                    <div class="header-actions">
+                        <select id="group-filter" class="header-select">
+                            <option value="all">👥 대상: 통합보기</option>
+                            <!-- Dynamic group options -->
+                        </select>
+                        <button class="reset-btn" id="reset-btn">장부 다시올리기</button>
+                    </div>
+                </div>
+                
+                <!-- Group Totals Scrollable Container -->
+                <div class="group-stats-wrapper" id="group-stats-container">
+                    <!-- Cards will be dynamically inserted here -->
+                </div>
+
+                <!-- Sort & Filter Controls -->
+                <div class="controls-row">
+                    <select id="sheet-select" class="control-select">
+                        <option value="all">전체 시트 보기</option>
+                    </select>
+
+                    <select id="type-filter" class="control-select">
+                        <option value="all">모든 구분</option>
+                        <!-- Dynamic type (엄마/본인) options here -->
+                    </select>
+
+                    <select id="amount-filter" class="control-select">
+                        <option value="all">모든 금액</option>
+                    </select>
+
+                    <select id="sort-select" class="control-select">
+                        <option value="default">기본순 (입력순)</option>
+                        <option value="name_asc">이름 (ㄱ순)</option>
+                        <option value="name_desc">이름 (ㅎ순)</option>
+                        <option value="amount_desc">금액 높은순</option>
+                        <option value="amount_asc">금액 낮은순</option>
+                    </select>
+                </div>
+
+                <!-- Search -->
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="search-input" class="search-input" placeholder="이름 또는 구분으로 검색..." autocomplete="off">
+                </div>
+            </div>
+            
+            <div class="stats-bar">
+                <span id="total-count">조회된 하객: 0명</span>
+                <span id="filtered-total-amount">조회된 총액: 0원</span>
+            </div>
+
+            <div class="record-list" id="record-list">
+                <!-- Cards will be dynamically inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DOM = {
+            uploadView: document.getElementById('upload-view'),
+            appView: document.getElementById('app-view'),
+            fileInput: document.getElementById('excel-upload'),
+            searchInput: document.getElementById('search-input'),
+            recordList: document.getElementById('record-list'),
+            resetBtn: document.getElementById('reset-btn'),
+            totalCount: document.getElementById('total-count'),
+            filteredTotalAmount: document.getElementById('filtered-total-amount'),
+            groupStatsContainer: document.getElementById('group-stats-container'),
+            sheetSelect: document.getElementById('sheet-select'),
+            sortSelect: document.getElementById('sort-select'),
+            amountFilter: document.getElementById('amount-filter'),
+            groupFilter: document.getElementById('group-filter'),
+            typeFilter: document.getElementById('type-filter')
+        };
+
+        let ledgerData = [];
+        let filters = {
+            sheet: 'all',
+            group: 'all',
+            typeCategory: 'all',
+            query: '',
+            sort: 'default',
+            amount: 'all'
+        };
+
+        // App Initialization
+        function initApp() {
+            const storedData = localStorage.getItem('weddingLedger');
+            if (storedData) {
+                try {
+                    ledgerData = JSON.parse(storedData);
+                    initSheetSelect();
+                    showAppView();
+                    setupFilters();
+                    applyFiltersAndRender();
+                } catch(e) {
+                    console.error("데이터 파싱 오류", e);
+                    showUploadView();
+                }
+            } else {
+                showUploadView();
+            }
+        }
+
+        function showUploadView() {
+            DOM.uploadView.classList.add('active');
+            DOM.appView.classList.remove('active');
+        }
+
+        function showAppView() {
+            DOM.uploadView.classList.remove('active');
+            DOM.appView.classList.add('active');
+        }
+
+        function initSheetSelect() {
+            const uniqueSheets = [...new Set(ledgerData.map(d => d.sheet))];
+            let sheetOps = `<option value="all">전체 시트 보기</option>`;
+            uniqueSheets.forEach(s => {
+                sheetOps += `<option value="${s}">${s}</option>`;
+            });
+            DOM.sheetSelect.innerHTML = sheetOps;
+            
+            if (filters.sheet !== 'all' && !uniqueSheets.includes(filters.sheet)) {
+                filters.sheet = 'all';
+            }
+            DOM.sheetSelect.value = filters.sheet;
+        }
+
+        DOM.fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const data = new Uint8Array(event.target.result);
+                parseExcel(data);
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        function extractGroupsAndValues(data) {
+            let groups = {};
+            let values = new Set();
+            let types = new Set();
+            let total = 0;
+
+            data.forEach(item => {
+                total += item.amount || 0;
+                if (item.amount) values.add(item.amount);
+
+                const grp = item.group || '미분류';
+                if (!groups[grp]) groups[grp] = 0;
+                groups[grp] += item.amount || 0;
+
+                if (item.type && String(item.type).trim() !== '') {
+                    types.add(String(item.type).trim());
+                }
+            });
+
+            return { 
+                groups, 
+                total, 
+                uniqueValues: Array.from(values).sort((a,b)=>a-b),
+                uniqueTypes: Array.from(types).sort()
+            };
+        }
+
+        function updateSummaryAndAmountFilter(sheetData) {
+            const { groups, total, uniqueValues, uniqueTypes } = extractGroupsAndValues(sheetData);
+            
+            // 1. Render Top Group Cards
+            let summaryHTML = `
+                <div class="group-stat-card total-card">
+                    <div class="group-name">선택된 시트 총 축의금</div>
+                    <div class="group-amount">${total.toLocaleString()}원</div>
+                </div>
+            `;
+
+            let groupOptionsHTML = `<option value="all">👥 대상: 통합보기</option>`;
+            let groupFound = false;
+            const currentGroup = filters.group;
+
+            for (const [groupName, amount] of Object.entries(groups)) {
+                if (groupName !== '미분류' || amount > 0) {
+                    summaryHTML += `
+                        <div class="group-stat-card">
+                            <div class="group-name">${groupName} 총합</div>
+                            <div class="group-amount">${amount.toLocaleString()}원</div>
+                        </div>
+                    `;
+                    if (groupName !== '미분류') {
+                        groupOptionsHTML += `<option value="${groupName}">보기: ${groupName}</option>`;
+                        if (groupName === currentGroup) groupFound = true;
+                    }
+                }
+            }
+            DOM.groupStatsContainer.innerHTML = summaryHTML;
+            DOM.groupFilter.innerHTML = groupOptionsHTML;
+
+            if (!groupFound && currentGroup !== 'all') {
+                filters.group = 'all';
+            }
+            DOM.groupFilter.value = filters.group;
+
+            // 2. Render Type Dropdown (구분 F열)
+            const currentType = filters.typeCategory;
+            let typeOptions = `<option value="all">모든 구분</option>`;
+            let typeFound = false;
+            uniqueTypes.forEach(t => {
+                typeOptions += `<option value="${t}">구분: ${t}</option>`;
+                if (t === currentType) typeFound = true;
+            });
+            DOM.typeFilter.innerHTML = typeOptions;
+            
+            if (!typeFound && currentType !== 'all') {
+                filters.typeCategory = 'all';
+            }
+            DOM.typeFilter.value = filters.typeCategory;
+
+
+            // 3. Render Amount Dropdown
+            const currentAmount = filters.amount;
+            let amountOptions = `<option value="all">모든 금액</option>`;
+            let amountFound = false;
+            
+            uniqueValues.forEach(val => {
+                amountOptions += `<option value="${val}">${val.toLocaleString()}원</option>`;
+                if (String(val) === currentAmount) amountFound = true;
+            });
+            DOM.amountFilter.innerHTML = amountOptions;
+            
+            if (!amountFound && currentAmount !== 'all') {
+                filters.amount = 'all';
+            }
+            DOM.amountFilter.value = filters.amount;
+        }
+
+        function setupFilters() {
+            DOM.groupFilter.addEventListener('change', (e) => {
+                filters.group = e.target.value;
+                applyFiltersAndRender();
+            });
+
+            DOM.sheetSelect.addEventListener('change', (e) => {
+                filters.sheet = e.target.value;
+                applyFiltersAndRender();
+            });
+
+            DOM.typeFilter.addEventListener('change', (e) => {
+                filters.typeCategory = e.target.value;
+                applyFiltersAndRender();
+            });
+
+            DOM.searchInput.addEventListener('input', (e) => {
+                filters.query = e.target.value.trim().toLowerCase();
+                applyFiltersAndRender();
+            });
+
+            DOM.sortSelect.addEventListener('change', (e) => {
+                filters.sort = e.target.value;
+                applyFiltersAndRender();
+            });
+
+            DOM.amountFilter.addEventListener('change', (e) => {
+                filters.amount = e.target.value;
+                applyFiltersAndRender();
+            });
+        }
+
+        function applyFiltersAndRender() {
+            let baseData = ledgerData;
+            if (filters.sheet !== 'all') {
+                baseData = ledgerData.filter(item => item.sheet === filters.sheet);
+            }
+            
+            updateSummaryAndAmountFilter(baseData);
+
+            let results = [...baseData];
+
+            if (filters.group !== 'all') {
+                results = results.filter(item => item.group === filters.group);
+            }
+
+            if (filters.typeCategory !== 'all') {
+                results = results.filter(item => item.type === filters.typeCategory);
+            }
+
+            if (filters.query) {
+                results = results.filter(item => 
+                    (item.name && item.name.toLowerCase().includes(filters.query)) || 
+                    (item.group && item.group.toLowerCase().includes(filters.query)) ||
+                    (item.type && item.type.toLowerCase().includes(filters.query)) ||
+                    (item.note && item.note.toLowerCase().includes(filters.query)) ||
+                    (item.returnItem && item.returnItem.toLowerCase().includes(filters.query))
+                );
+            }
+
+            if (filters.amount !== 'all') {
+                const targetAmt = Number(filters.amount);
+                results = results.filter(item => (item.amount || 0) === targetAmt);
+            }
+
+            if (filters.sort === 'name_asc') {
+                results.sort((a,b) => (a.name || '').localeCompare(b.name || ''));
+            } else if (filters.sort === 'name_desc') {
+                results.sort((a,b) => (b.name || '').localeCompare(a.name || ''));
+            } else if (filters.sort === 'amount_desc') {
+                results.sort((a,b) => (b.amount || 0) - (a.amount || 0));
+            } else if (filters.sort === 'amount_asc') {
+                results.sort((a,b) => (a.amount || 0) - (b.amount || 0));
+            }
+
+            renderList(results);
+        }
+
+        function renderList(data) {
+            DOM.recordList.innerHTML = '';
+            
+            let totalAmt = 0;
+            
+            if (data.length === 0) {
+                DOM.recordList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">😢</div>
+                        <p>검색 조건에 맞는 내역이 없습니다.</p>
+                    </div>
+                `;
+            }
+
+            const fragment = document.createDocumentFragment();
+
+            data.forEach(item => {
+                totalAmt += item.amount || 0;
+                
+                const card = document.createElement('div');
+                card.className = 'record-card';
+                
+                const amountFormatted = item.amount ? item.amount.toLocaleString() + '원' : '금액 없음';
+                
+                let badgesHTML = '';
+                // 신부측 신부측 2번 중복 표시 방지: 시트명과 그룹명이 같으면 생략
+                if (item.sheet && item.sheet !== item.group && filters.sheet === 'all') {
+                    badgesHTML += `<span class="badge sheet-badge">${item.sheet}</span>`;
+                }
+                if (item.group) badgesHTML += `<span class="badge primary">${item.group}</span>`;
+                if (item.type && String(item.type).trim() !== '') badgesHTML += `<span class="badge">${item.type}</span>`;
+                
+                let footerHTML = '';
+                if (item.tickets || item.note) {
+                    let parts = [];
+                    if (item.tickets && String(item.tickets).trim() !== '') parts.push(`식권: ${item.tickets}`);
+                    if (item.note && String(item.note).trim() !== '') parts.push(`비고: ${item.note}`);
+                    if(parts.length > 0) {
+                        footerHTML = `<div class="card-footer">${parts.join(' &nbsp;|&nbsp; ')}</div>`;
+                    }
+                }
+
+                // 답례내용 처리
+                let returnHTML = '';
+                if (item.returnAmount > 0 || (item.returnItem && String(item.returnItem).trim() !== '')) {
+                    let returnParts = [];
+                    if (item.returnItem) returnParts.push(`품목: ${item.returnItem}`);
+                    if (item.returnAmount > 0) returnParts.push(`비용: ${item.returnAmount.toLocaleString()}원`);
+                    returnHTML = `<div class="card-return"><span class="return-icon">🎁</span> 답례 - ${returnParts.join(' | ')}</div>`;
+                }
+
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div class="guest-name">${item.name}</div>
+                        <div class="badge-group">${badgesHTML}</div>
+                    </div>
+                    <div class="card-amount">${amountFormatted}</div>
+                    ${footerHTML}
+                    ${returnHTML}
+                `;
+                fragment.appendChild(card);
+            });
+
+            DOM.recordList.appendChild(fragment);
+
+            DOM.totalCount.textContent = `조회된 하객: ${data.length}명`;
+            DOM.filteredTotalAmount.textContent = `조회된 금액: ${totalAmt.toLocaleString()}원`;
+        }
+
+        function parseExcel(data) {
+            try {
+                const workbook = XLSX.read(data, {type: 'array'});
+                let allRecords = [];
+                
+                workbook.SheetNames.forEach(sheetName => {
+                    let displayName = sheetName;
+                    if (sheetName.replace(/\s/g, '').toLowerCase() === 'sheet3' || sheetName === '시트3') {
+                        displayName = '답례';
+                    }
+                    
+                    const sheet = workbook.Sheets[sheetName];
+                    const rows = XLSX.utils.sheet_to_json(sheet, {header: 1});
+                    
+                    let currentGroup = displayName; 
+                    let nameIndices = [];
+                    
+                    for (let r = 0; r < rows.length; r++) {
+                        const row = rows[r];
+                        if (!row || row.length === 0) continue;
+                        
+                        // 현재 대상 찾기
+                        if (typeof row[0] === 'string' && row[0].endsWith('측') && !row.includes('이름')) {
+                            currentGroup = row[0].trim();
+                        }
+
+                        let foundHeader = false;
+                        let tempMap = [];
+                        for(let c = 0; c < row.length; c++) {
+                            if (typeof row[c] === 'string' && row[c].trim() === '이름') {
+                                let map = { nameIdx: c };
+                                
+                                // 다이나믹 헤더 매핑 (최대 8칸까지 확인)
+                                for (let j = 1; j <= 8; j++) {
+                                    let nxt = row[c+j];
+                                    if (typeof nxt === 'string') nxt = nxt.trim();
+                                    if (!nxt) continue;
+                                    if (nxt === '이름') break; 
+
+                                    // 컬럼명 대조
+                                    if (nxt === '축의금') map.amountIdx = c+j;
+                                    else if (nxt === '식권수량') map.mealIdx = c+j;
+                                    else if (nxt === '구분') map.typeIdx = c+j;
+                                    else if (nxt === '비고' || nxt === '답례') map.noteIdx = c+j;
+                                    else if (nxt === '답례금액') map.returnAmountIdx = c+j;
+                                    else if (nxt === '답례품목') map.returnItemIdx = c+j;
+                                }
+                                
+                                // 매핑이 안된 기본값들에 대한 강제 폴백 처리 (기존 엑셀 포맷 호환)
+                                if (map.amountIdx === undefined) map.amountIdx = c+1;
+                                if (map.mealIdx === undefined) map.mealIdx = c+2;
+                                if (map.typeIdx === undefined) map.typeIdx = c+3; 
+                                if (map.noteIdx === undefined && map.returnAmountIdx === undefined) map.noteIdx = c+4;
+
+                                tempMap.push(map);
+                                foundHeader = true;
+                            }
+                        }
+                        
+                        if (foundHeader && tempMap.length > 0) {
+                            nameIndices = tempMap;
+                            continue;
+                        }
+
+                        // 추출
+                        if (nameIndices.length > 0) {
+                            nameIndices.forEach(colMap => {
+                                const rawName = row[colMap.nameIdx];
+                                if (rawName && String(rawName).trim() && String(rawName).trim() !== '이름') {
+                                    
+                                    // 축의금
+                                    const amountVal = colMap.amountIdx !== undefined ? row[colMap.amountIdx] : 0;
+                                    let parsedAmount = 0;
+                                    if (typeof amountVal === 'number') parsedAmount = amountVal;
+                                    else if (typeof amountVal === 'string') parsedAmount = parseFloat(amountVal.replace(/,/g, '')) || 0;
+
+                                    // 답례금액
+                                    const returnAmountVal = colMap.returnAmountIdx !== undefined ? row[colMap.returnAmountIdx] : 0;
+                                    let parsedReturnAmount = 0;
+                                    if (typeof returnAmountVal === 'number') parsedReturnAmount = returnAmountVal;
+                                    else if (typeof returnAmountVal === 'string') parsedReturnAmount = parseFloat(returnAmountVal.replace(/,/g, '')) || 0;
+
+                                    allRecords.push({
+                                        id: allRecords.length,
+                                        sheet: displayName,
+                                        group: currentGroup,
+                                        name: String(rawName).trim(),
+                                        amount: parsedAmount,
+                                        tickets: colMap.mealIdx !== undefined ? row[colMap.mealIdx] : '',
+                                        type: colMap.typeIdx !== undefined ? row[colMap.typeIdx] : '',
+                                        note: colMap.noteIdx !== undefined ? row[colMap.noteIdx] : '',
+                                        returnAmount: parsedReturnAmount,
+                                        returnItem: colMap.returnItemIdx !== undefined ? row[colMap.returnItemIdx] : ''
+                                    });
+                                }
+                            });
+                        }
+                    }
+                });
+
+                if (allRecords.length > 0) {
+                    ledgerData = allRecords;
+                    localStorage.setItem('weddingLedger', JSON.stringify(ledgerData));
+                    
+                    filters = { sheet: 'all', group: 'all', typeCategory: 'all', query: '', sort: 'default', amount: 'all' };
+                    
+                    initSheetSelect();
+                    DOM.searchInput.value = '';
+                    DOM.sortSelect.value = 'default';
+                    DOM.amountFilter.value = 'all';
+                    DOM.typeFilter.value = 'all';
+
+                    showAppView();
+                    setupFilters();
+                    applyFiltersAndRender();
+                } else {
+                    alert('장부 데이터를 찾을 수 없습니다. 정상적인 파일인지 확인해주세요.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('파일을 읽는 중 오류가 발생했습니다.');
+            }
+        }
+
+        DOM.resetBtn.addEventListener('click', () => {
+            if (confirm('모든 데이터를 초기화하고 엑셀 파일을 다시 업로드하시겠습니까?')) {
+                localStorage.removeItem('weddingLedger');
+                ledgerData = [];
+                DOM.fileInput.value = '';
+                DOM.searchInput.value = '';
+                DOM.sheetSelect.value = 'all';
+                DOM.sortSelect.value = 'default';
+                DOM.amountFilter.value = 'all';
+                DOM.typeFilter.value = 'all';
+                DOM.groupFilter.value = 'all';
+                showUploadView();
+            }
+        });
+
+        initApp();
+    </script>
+</body>
+</html>
